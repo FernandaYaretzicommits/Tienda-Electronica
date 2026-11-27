@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tienda Electrónica · Solana</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#f6f5fb;--card:#fff;--tx:#1b1a24;--mu:#6b6980;--ac:#7c4dff;--ac2:#14c8a0;--bd:#e4e2ef;--rd:#d94a5a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121119;--card:#1c1b27;--tx:#f0eff7;--mu:#9a98b0;--bd:#2d2b3d;color-scheme:dark}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 12px;display:flex;align-items:center;gap:8px}
+h1 span{background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin:0 0 8px}
+input{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--ac);color:#fff;font-weight:600;cursor:pointer}
+button.sec{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+button.ok{background:var(--ac2);color:#06251d}
+button:disabled{opacity:.45}
+.prod{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.p{border:1px solid var(--bd);border-radius:12px;padding:10px;background:var(--bg);text-align:left;color:var(--tx);position:relative}
+.p b{display:block}.p small{color:var(--mu)}
+.p .x{position:absolute;top:4px;right:6px;color:var(--mu);font-size:16px;background:none;padding:2px 6px;border:0}
+.line{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd)}
+.line:last-child{border:0}
+.qty{display:flex;gap:6px;align-items:center}.qty button{padding:2px 10px}
+.tot{font-size:22px;font-weight:700}.mu{color:var(--mu)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal.on{display:flex}
+#box{background:var(--card);border-radius:16px;padding:16px;max-width:360px;width:100%;text-align:center}
+#qr{background:#fff;padding:10px;border-radius:12px;display:inline-block}#qr svg{width:220px;height:220px;display:block}
+.err{color:var(--rd);font-size:13px;min-height:18px}
+</style>
+</head>
+<body>
+<main>
+<h1>⚡ <span>Tienda Electrónica</span></h1>
+
+<div class="card">
+<h2>Configuración</h2>
+<input id="wallet" placeholder="Tu wallet (dirección Solana que recibe)" autocomplete="off" spellcheck="false">
+<div class="row" style="margin-top:8px"><span class="mu" style="white-space:nowrap">1 SOL =</span><input id="rate" type="number" inputmode="decimal" min="0" step="any"><span class="mu">pesos</span><button class="sec" id="liveRate" title="Precio actual del SOL">↻</button></div>
+<div class="err" id="cfgErr"></div>
+</div>
+
+<div class="card">
+<h2>Productos</h2>
+<div class="prod" id="prods"></div>
+<div class="row" style="margin-top:10px">
+<input id="pn" placeholder="Producto (ej. Teclado)"><input id="pp" type="number" inputmode="decimal" placeholder="Precio" style="max-width:110px">
+<button id="addp">+</button></div>
+</div>
+
+<div class="card">
+<h2>Carrito</h2>
+<div id="cart"></div>
+<div class="line"><span class="mu">Total</span><span class="tot" id="tp">$0</span></div>
+<div class="line"><span class="mu">En SOL</span><b id="ts">0 SOL</b></div>
+<div class="row" style="margin-top:8px"><button class="sec" id="clr">Vaciar</button><button id="pay" style="flex:1">Cobrar</button></div>
+</div>
+
+<div class="card">
+<h2>Historial</h2>
+<div id="hist"></div>
+<div class="row" style="margin-top:8px;justify-content:space-between"><b id="sum"></b><button class="sec" id="clh">Borrar</button></div>
+</div>
+</main>
+
+<div id="modal"><div id="box">
+<h2 id="mt" style="color:var(--tx);font-size:18px;text-transform:none;letter-spacing:0"></h2>
+<div id="qr"></div>
+<p class="mu" style="font-size:13px">Escanea con Phantom o Solflare (red devnet para pruebas).</p>
+<div class="row" style="flex-direction:column;align-items:stretch">
+<a id="wl" style="text-decoration:none"><button style="width:100%">Abrir en mi wallet</button></a>
+<button class="ok" id="conf">Pago recibido ✓</button>
+<button class="sec" id="canc">Cancelar</button></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={wallet:'',rate:3000,products:[{id:1,name:'Cable USB-C',price:120},{id:2,name:'Audífonos Bluetooth',price:450},{id:3,name:'Cargador 25W',price:280},{id:4,name:'Memoria USB 64GB',price:180},{id:5,name:'Mouse inalámbrico',price:320},{id:6,name:'Power bank 10000mAh',price:520},{id:7,name:'Bocina Bluetooth',price:690},{id:8,name:'Smartwatch',price:1200}],cart:{},sales:[]};
+try{const r=localStorage.getItem('pos-sol-tienda');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem('pos-sol-tienda',JSON.stringify(S))}catch(e){}};
+const money=n=>'$'+Number(n).toLocaleString('es-MX',{maximumFractionDigits:2});
+const validAddr=a=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
+const total=()=>S.products.reduce((t,p)=>t+(S.cart[p.id]||0)*p.price,0);
+const toSol=t=>S.rate>0?Math.ceil(t/S.rate*1e6)/1e6:0;
+let pending=null;
+
+function render(){
+ $('wallet').value=S.wallet;$('rate').value=S.rate;
+ $('prods').innerHTML=S.products.map(p=>`<div class="p" data-add="${p.id}"><button class="x" data-del="${p.id}">×</button><b>${esc(p.name)}</b><small>${money(p.price)}</small></div>`).join('')||'<span class="mu">Agrega tu primer producto</span>';
+ const items=S.products.filter(p=>S.cart[p.id]);
+ $('cart').innerHTML=items.map(p=>`<div class="line"><span>${esc(p.name)}<br><small class="mu">${money(p.price)}</small></span><span class="qty"><button class="sec" data-m="${p.id}">−</button><b>${S.cart[p.id]}</b><button class="sec" data-a="${p.id}">+</button></span></div>`).join('')||'<span class="mu">Carrito vacío</span>';
+ const t=total();$('tp').textContent=money(t);$('ts').textContent=toSol(t)+' SOL';
+ $('pay').disabled=t<=0;
+ $('hist').innerHTML=S.sales.slice().reverse().slice(0,30).map(s=>`<div class="line"><span>${new Date(s.ts).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})}<br><small class="mu">${esc(s.items)}</small></span><span style="text-align:right"><b>${money(s.total)}</b><br><small class="mu">${s.sol} SOL</small></span></div>`).join('')||'<span class="mu">Sin ventas todavía</span>';
+ $('sum').textContent=S.sales.length?`${S.sales.length} ventas · ${money(S.sales.reduce((a,s)=>a+s.total,0))}`:'';
+ save();
+}
+$('wallet').oninput=e=>{S.wallet=e.target.value.trim();save()};
+$('rate').oninput=e=>{S.rate=parseFloat(e.target.value)||0;render2()};
+function render2(){const t=total();$('ts').textContent=toSol(t)+' SOL';save()}
+$('addp').onclick=()=>{const n=$('pn').value.trim(),p=parseFloat($('pp').value);if(!n||!(p>0))return;S.products.push({id:Date.now(),name:n,price:p});$('pn').value=$('pp').value='';render()};
+document.addEventListener('click',e=>{
+ const d=e.target.closest('[data-del]');if(d){const id=+d.dataset.del;S.products=S.products.filter(p=>p.id!==id);delete S.cart[id];render();return}
+ const a=e.target.closest('[data-add]');if(a){const id=+a.dataset.add;S.cart[id]=(S.cart[id]||0)+1;render();return}
+ const ad=e.target.closest('[data-a]');if(ad){S.cart[ad.dataset.a]++;render();return}
+ const m=e.target.closest('[data-m]');if(m){const id=m.dataset.m;if(--S.cart[id]<=0)delete S.cart[id];render()}
+});
+$('clr').onclick=()=>{S.cart={};render()};
+$('clh').onclick=()=>{if(confirm('¿Borrar el historial?')){S.sales=[];render()}};
+$('pay').onclick=()=>{
+ $('cfgErr').textContent='';
+ if(!validAddr(S.wallet)){$('cfgErr').textContent='Escribe una dirección de wallet válida.';window.scrollTo(0,0);return}
+ if(!(S.rate>0)){$('cfgErr').textContent='Indica cuántos pesos vale 1 SOL.';window.scrollTo(0,0);return}
+ const t=total(),sol=toSol(t);
+ const items=S.products.filter(p=>S.cart[p.id]).map(p=>S.cart[p.id]+'× '+p.name).join(', ');
+ pending={total:t,sol,items};
+ const url=`solana:${S.wallet}?amount=${sol}&label=${encodeURIComponent('Tienda Electrónica')}&message=${encodeURIComponent(items.slice(0,60))}`;
+ $('mt').textContent=`${money(t)} · ${sol} SOL`;
+ try{const q=qrcode(0,'M');q.addData(url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:0})}catch(e){$('qr').textContent='No se pudo generar el QR'}
+ $('wl').href=url;$('modal').classList.add('on');
+};
+$('canc').onclick=()=>{$('modal').classList.remove('on');pending=null};
+$('conf').onclick=()=>{
+ if(!pending)return;
+ S.sales.push({ts:Date.now(),total:pending.total,sol:pending.sol,items:pending.items});
+ S.cart={};pending=null;$('modal').classList.remove('on');render();
+};
+$('liveRate').onclick=async()=>{try{const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=mxn');const j=await r.json();S.rate=Math.round(j.solana.mxn*100)/100;$('cfgErr').textContent='';render()}catch(e){$('cfgErr').textContent='No se pudo obtener el precio; escríbelo a mano.'}};
+render();
+</script>
+</body>
+</html>
